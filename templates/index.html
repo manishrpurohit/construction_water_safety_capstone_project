@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construction Water-Safety Classifier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-primary: #00f2fe;
+            --accent-secondary: #4facfe;
+            --color-water: #00d2ff;
+            --color-nonwater: #ff3366;
+            --font-family: 'Outfit', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 20%, rgba(79, 172, 254, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.08) 0%, transparent 40%);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1050px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .main-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .header {
+            margin-bottom: 0.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .form-group textarea,
+        .form-group input {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-group textarea:focus,
+        .form-group input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.15);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .btn-predict {
+            background: linear-gradient(135deg, var(--accent-secondary) 0%, var(--accent-primary) 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 1.1rem;
+            color: #0b0f19;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 242, 254, 0.3);
+        }
+
+        .btn-predict:active {
+            transform: translateY(0);
+        }
+
+        .samples-section {
+            margin-top: 0.5rem;
+        }
+
+        .samples-title {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.8rem;
+        }
+
+        .samples-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        @media (max-width: 500px) {
+            .samples-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sample-card {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .sample-card:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--accent-secondary);
+            transform: translateY(-2px);
+        }
+
+        .sample-card h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .sample-card p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.4;
+        }
+
+        .results-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            position: relative;
+            min-height: 450px;
+        }
+
+        .placeholder-results {
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .placeholder-results svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            stroke: var(--text-secondary);
+            opacity: 0.5;
+        }
+
+        .prediction-badge {
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 0.6rem 1.5rem;
+            border-radius: 50px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
+            animation: pulse 2s infinite alternate;
+        }
+
+        .badge-water {
+            background: rgba(0, 210, 255, 0.1);
+            color: var(--color-water);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+        }
+
+        .badge-nonwater {
+            background: rgba(255, 51, 102, 0.1);
+            color: var(--color-nonwater);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+        }
+
+        .progress-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+        }
+
+        .progress-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .progress-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.03);
+            stroke-width: 10;
+        }
+
+        .progress-bar {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.8s ease-in-out;
+        }
+
+        .percentage-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .sigmoid-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .sigmoid-title {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .sigmoid-plot {
+            width: 100%;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            position: relative;
+            overflow: visible;
+        }
+
+        .loader {
+            display: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(11, 15, 25, 0.3);
+            border-top: 3px solid #0b0f19;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 10px rgba(255, 255, 255, 0.05);
+            }
+
+            100% {
+                box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Warning Banner for Local File Access -->
+    <div id="file-warning-banner" style="display: none; width: 100%; max-width: 1050px; margin: 0 auto 1.5rem auto; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 12px; padding: 1rem; color: #fbbf24; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.95rem; font-weight: 500;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <svg style="width: 20px; height: 20px; flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>You are viewing this page directly as a local file (<code>file://</code>). We will try to communicate with the local server, but for the best experience, please open <a href="http://127.0.0.1:5000" target="_blank" style="color: #fbbf24; text-decoration: underline; font-weight: 600;">http://localhost:5000</a> in your browser.</span>
+        </div>
+        <button onclick="document.getElementById('file-warning-banner').style.display='none'" style="background: none; border: none; color: #fbbf24; cursor: pointer; font-size: 1.2rem; font-weight: bold; line-height: 1; padding: 0 0.25rem;">&times;</button>
+    </div>
+
+    <div class="container">
+        <!-- Main Prediction Card -->
+        <div class="main-card">
+            <div class="header">
+                <h1>Water-Safety Incident Predictor</h1>
+                <p>Enter a construction incident narrative and keywords to predict if it is a water-related hazard.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="abstract">Incident Narrative / Abstract</label>
+                <textarea id="abstract" rows="4" placeholder="Describe the incident narrative here..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="keywords">Event Keywords</label>
+                <input type="text" id="keywords"
+                    placeholder="Enter keywords separated by commas (e.g. trench, pipe, drowning)...">
+            </div>
+
+            <button class="btn-predict" onclick="runPrediction()">
+                <span id="btn-text">Analyze Incident</span>
+                <div id="loader" class="loader"></div>
+            </button>
+
+            <div class="samples-section">
+                <div class="samples-title">Try one of our sample incidents:</div>
+                <div class="samples-grid">
+                    <div class="sample-card" onclick="loadSample(1)">
+                        <h3>Water Submersion</h3>
+                        <p>A worker was working inside an excavation when a water pipe burst, submerging the worker.</p>
+                    </div>
+                    <div class="sample-card" onclick="loadSample(2)">
+                        <h3>Ladder Fall</h3>
+                        <p>An employee lost balance and fell from a 10-foot stepladder while pulling cables through a
+                            ceiling.</p>
+                    </div>
+                    <div class="sample-card" onclick="loadSample(3)">
+                        <h3>Pipeline Diving</h3>
+                        <p>A commercial diver conducting underwater pipeline maintenance suffered an equipment failure,
+                            causing asphyxiation.</p>
+                    </div>
+                    <div class="sample-card" onclick="loadSample(4)">
+                        <h3>Falling Timber</h3>
+                        <p>A worker was struck on the head by a piece of timber falling from the scaffolding above.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Results Card -->
+        <div class="results-card" id="results-panel">
+            <div class="placeholder-results" id="placeholder-text">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path
+                        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                    </path>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+                <p>Waiting for analysis...<br>Enter incident details and click Analyze.</p>
+            </div>
+
+            <div id="results-content"
+                style="display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 2rem;">
+                <div class="prediction-badge" id="prediction-badge">Water-Related</div>
+
+                <div class="progress-container">
+                    <svg class="progress-svg">
+                        <circle class="progress-bg" cx="75" cy="75" r="65"></circle>
+                        <circle class="progress-bar" id="prob-bar" cx="75" cy="75" r="65"></circle>
+                    </svg>
+                    <div class="percentage-text" id="percentage-text">85%</div>
+                </div>
+
+                <div class="sigmoid-container">
+                    <div class="sigmoid-title">Sigmoid Curve Mapping (Decision Space)</div>
+                    <div class="sigmoid-plot" id="sigmoid-plot">
+                        <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"
+                            style="overflow: visible;">
+                            <!-- Grid lines -->
+                            <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(255,255,255,0.05)" stroke-width="0.5" />
+                            <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(255,255,255,0.05)" stroke-width="0.5" />
+                            <!-- Sigmoid Line -->
+                            <path id="sigmoid-path" fill="none" stroke="rgba(255, 255, 255, 0.2)" stroke-width="1.5">
+                            </path>
+                            <!-- Glowing Decision Point -->
+                            <circle id="decision-point" cx="50" cy="50" r="4"
+                                style="transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);"></circle>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const samples = {
+            1: {
+                abstract: "A construction laborer was working inside a 10-foot deep excavation trench. A municipal water main nearby ruptured suddenly, releasing high-pressure water that quickly flooded the trench. The worker was trapped and submerged under water before rescue crews could retrieve him.",
+                keywords: "trench, cave-in, water main, flood, drowning, submerge"
+            },
+            2: {
+                abstract: "An electrician was installing conduit boxes while standing on the third step of a 6-foot fiberglass stepladder. He lost his balance, fell sideways to the floor, and fractured his wrist.",
+                keywords: "fall, ladder, wrist fracture, cable pull"
+            },
+            3: {
+                abstract: "A commercial diver was executing underwater inspection and repair work on a pipeline flange at a depth of 45 feet. The diver's primary air supply line became pinched, causing air supply failure and subsequent drowning.",
+                keywords: "diving, underwater, pipeline, asphyxiation, drowning"
+            },
+            4: {
+                abstract: "A carpenter was removing wood forms from a newly poured concrete column. A 4x4 timber support fell from the deck above and struck him on the shoulder, causing a minor contusion.",
+                keywords: "struck by, falling wood, carpenter, contusion"
+            }
+        };
+
+        function loadSample(id) {
+            document.getElementById('abstract').value = samples[id].abstract;
+            document.getElementById('keywords').value = samples[id].keywords;
+        }
+
+        // Generate Sigmoid Curve Path
+        window.onload = function () {
+            // Check if opened as a local file
+            if (window.location.protocol === 'file:') {
+                document.getElementById('file-warning-banner').style.display = 'flex';
+            }
+            const path = document.getElementById('sigmoid-path');
+            let d = "";
+            for (let x = 0; x <= 100; x++) {
+                // scale x to be in [-5, 5] range
+                const z = (x - 50) / 10;
+                const y = 1 / (1 + Math.exp(-z));
+                // svg y goes from top (0) to bottom (100)
+                const svgY = 100 - (y * 100);
+                d += (x === 0 ? "M" : "L") + x + "," + svgY;
+            }
+            path.setAttribute("d", d);
+        };
+
+        async function runPrediction() {
+            const abstract = document.getElementById('abstract').value;
+            const keywords = document.getElementById('keywords').value;
+
+            if (!abstract.trim() && !keywords.trim()) {
+                alert("Please fill in the incident narrative or keywords first.");
+                return;
+            }
+
+            const btnText = document.getElementById('btn-text');
+            const loader = document.getElementById('loader');
+            const placeholder = document.getElementById('placeholder-text');
+            const content = document.getElementById('results-content');
+
+            btnText.style.display = 'none';
+            loader.style.display = 'block';
+
+            // Fallback to absolute local server URL if opened directly as a file
+            const baseUrl = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+            try {
+                const response = await fetch(`${baseUrl}/predict`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ abstract, keywords })
+                });
+
+                const resData = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(resData.error || "Server error");
+                }
+
+                // Update prediction badge
+                const badge = document.getElementById('prediction-badge');
+                if (resData.prediction === 1) {
+                    badge.textContent = "Water-Related Incident";
+                    badge.className = "prediction-badge badge-water";
+                    document.getElementById('prob-bar').style.stroke = "var(--color-water)";
+                    document.getElementById('decision-point').style.fill = "var(--color-water)";
+                    document.getElementById('decision-point').style.stroke = "var(--color-water)";
+                } else {
+                    badge.textContent = "Non-Water Related";
+                    badge.className = "prediction-badge badge-nonwater";
+                    document.getElementById('prob-bar').style.stroke = "var(--color-nonwater)";
+                    document.getElementById('decision-point').style.fill = "var(--color-nonwater)";
+                    document.getElementById('decision-point').style.stroke = "var(--color-nonwater)";
+                }
+
+                // Update probability meter
+                const probPercent = Math.round(resData.probability * 100);
+                document.getElementById('percentage-text').textContent = probPercent + "%";
+
+                // SVG circle circumference is 2 * PI * r = 2 * 3.14159 * 65 = 408.4
+                const circumference = 408.4;
+                const offset = circumference - (resData.probability * circumference);
+                document.getElementById('prob-bar').style.strokeDasharray = circumference;
+                document.getElementById('prob-bar').style.strokeDashoffset = offset;
+
+                // Update sigmoid dot position
+                // decision value mapping (clamped between -4 and 4 for display range)
+                const dv = Math.max(-4, Math.min(4, resData.decision_value));
+                // Map dv from [-4, 4] to [10, 90] on X axis
+                const mappedX = ((dv + 4) / 8) * 80 + 10;
+                const y = 1 / (1 + Math.exp(-resData.decision_value));
+                const mappedY = 100 - (y * 100);
+
+                const dot = document.getElementById('decision-point');
+                dot.setAttribute("cx", mappedX);
+                dot.setAttribute("cy", mappedY);
+
+                // Show results
+                placeholder.style.display = 'none';
+                content.style.display = 'flex';
+
+            } catch (err) {
+                alert("Error running prediction: " + err.message);
+            } finally {
+                btnText.style.display = 'block';
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>
