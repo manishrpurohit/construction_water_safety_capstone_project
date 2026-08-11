@@ -15,6 +15,11 @@ try:
         model = pickle.load(f)
     with open(vectorizer_path, 'rb') as f:
         vectorizer = pickle.load(f)
+    
+    # Compatibility patch for scikit-learn version differences across environments
+    if model is not None and not hasattr(model, 'multi_class'):
+        setattr(model, 'multi_class', 'auto')
+
     print("Model and vectorizer loaded successfully.")
 except Exception as e:
     print(f"Error loading model/vectorizer: {e}")
@@ -41,6 +46,9 @@ def predict():
             return jsonify({'error': 'Please provide either a narrative or event keywords.'}), 400
         
         # Vectorize and predict
+        if not hasattr(model, 'multi_class'):
+            setattr(model, 'multi_class', 'auto')
+
         vectorized_input = vectorizer.transform([combined_text])
         prediction = int(model.predict(vectorized_input)[0])
         probability = float(model.predict_proba(vectorized_input)[0][1])
